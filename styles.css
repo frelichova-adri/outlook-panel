@@ -1,0 +1,16 @@
+:root { --accent: #c82613; --text: #1f1f1f; --muted: #666; --bg: #fff; --line: #ddd; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px; font: 14px/1.4 "Segoe UI", Aptos, sans-serif; color: var(--text); background: var(--bg); }
+h1 { font-size: 16px; margin: 0 0 4px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
+.tag { background: var(--accent); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 3px; vertical-align: middle; }
+.muted { color: var(--muted); margin: 0; }
+button { display: block; width: 100%; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: #f6f6f6; font: inherit; text-align: left; cursor: pointer; }
+button:hover { background: #ececec; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { background: #a91f0f; }
+button.ghost { background: transparent; color: var(--muted); font-size: 12px; }
+button:disabled { opacity: .5; cursor: default; }
+#fromWarn .warn { background: #fde7e4; border: 1px solid var(--accent); color: var(--accent); padding: 8px; border-radius: 4px; font-weight: 600; }
+#fromWarn .ok { background: #e8f5e9; border: 1px solid #2e7d32; color: #2e7d32; padding: 8px; border-radius: 4px; }
+pre#log { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 Consolas, monospace; background: #fafafa; border: 1px solid var(--line); border-radius: 4px; padding: 8px; min-height: 40px; }

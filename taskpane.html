@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel zakázek – TEST</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Panel zakázek <span class="tag">TEST</span></h1>
+  <p id="mode" class="muted">Načítám…</p>
+
+  <section id="read" hidden>
+    <h2>Přijatý e-mail</h2>
+    <button id="btnSave" class="primary">Uložit e-mail a přílohy do složky</button>
+    <button id="btnDownload">Záloha: stáhnout soubory jednotlivě</button>
+    <button id="btnEml">Načíst přiložený zadávací e-mail (.eml)</button>
+  </section>
+
+  <section id="compose" hidden>
+    <h2>Rozepsaný e-mail</h2>
+    <div id="fromWarn"></div>
+    <button id="btnKontrola" class="primary">Vložit „KONTROLA ADRI“ na začátek</button>
+    <button id="btnSubject">Předmět: odstranit „Ke kontrole - “</button>
+  </section>
+
+  <section>
+    <button id="btnDiag" class="ghost">Diagnostika (pošli mi výsledek)</button>
+  </section>
+
+  <pre id="log"></pre>
+  <script src="common.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>

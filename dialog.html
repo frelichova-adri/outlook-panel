@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uložit do složky</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Uložit do složky</h1>
+  <p class="muted">Klikni a vyber složku zakázky.</p>
+  <button id="btnPick" class="primary" disabled>Vybrat složku…</button>
+  <pre id="log"></pre>
+  <script src="common.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const log = m => { $("log").textContent += m + "\n"; };
+    let dir = null;
+    const buf = {};      // name -> {kind, total, parts[]}
+    const files = [];
+
+    function send(o) { Office.context.ui.messageParent(JSON.stringify(o)); }
+
+    Office.onReady(() => {
+      $("btnPick").disabled = false;
+      Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, async arg => {
+        let m; try { m = JSON.parse(arg.message); } catch (e) { return; }
+        if (m.type === "chunk") {
+          const b = buf[m.name] || (buf[m.name] = { kind: m.kind, total: m.total, parts: [] });
+          b.parts[m.i] = m.data;
+          if (b.parts.filter(x => x != null).length === b.total) {
+            const data = b.parts.join("");
+            files.push(b.kind === "b64" ? { name: m.name, b64: data } : { name: m.name, text: data });
+            log("Přijato: " + m.name);
+          }
+        } else if (m.type === "done") {
+          try {
+            const written = await writeFilesToDir(dir, files);
+            log("Hotovo.");
+            send({ type: "finished", written });
+          } catch (e) { send({ type: "error", message: e.message || e.name }); log("CHYBA: " + e.message); }
+        }
+      });
+    });
+
+    $("btnPick").onclick = async () => {
+      if (!("showDirectoryPicker" in window)) { send({ type: "error", message: "Ani okno nepodporuje výběr složky." }); log("Nepodporováno."); return; }
+      try {
+        dir = await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" });
+        log("Složka: " + dir.name + " – čekám na soubory…");
+        send({ type: "ready", dir: dir.name });
+      } catch (e) {
+        if (e.name !== "AbortError") send({ type: "error", message: e.name + ": " + e.message });
+        log(e.name + ": " + e.message);
+      }
+    };
+  </script>
+</body>
+</html>
