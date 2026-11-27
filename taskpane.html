@@ -10,14 +10,48 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <p class="muted ver-line">verze 0.4</p>
+  <p class="muted ver-line">verze 0.5</p>
   <div id="fromWarn"></div>
 
   <details class="block" data-key="ulozeni" open>
-    <summary>Uložení do složky</summary>
-    <p id="saveHint" class="hint"></p>
+    <summary>Uložit do složky</summary>
     <div class="btns">
-      <button id="btnSave" class="primary">💾 Uložit e-mail a přílohy</button>
+      <button id="btnSave" class="primary">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg>
+        Uložit e-mail a přílohy
+      </button>
+    </div>
+  </details>
+
+  <details class="block" data-key="odevzdani" open>
+    <summary>Odevzdání zakázky</summary>
+    <p id="odevzdaniHint" class="hint" hidden>Funguje v rozepsaném e-mailu (odpověď, přeposlání, nový).</p>
+    <div class="grid3">
+      <button class="icon-btn compose-only" id="btnUrgent" title="URGENT – přidá „URGENT “ na začátek předmětu" aria-label="URGENT">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.4 2.2-1.6 3.6-3 4.2C12.6 8 11.5 4.6 9 2c0 4-5 7-5 13 0 4.2 3.6 7 8 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3 0-1.8 1.4-3 2-4.5.6 1.2 1.6 1.8 2.5 2.3.9.6 1.5 1.3 1.5 2.2 0 1.7-1.3 3-3 3z"/></svg>
+      </button>
+      <button class="icon-btn compose-only" id="btnKeKontrole" title="Ke kontrole – přidá „Ke kontrole - “ do předmětu" aria-label="Ke kontrole">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M9 13.5l2 2 4-4.5"/></svg>
+      </button>
+      <button class="icon-btn compose-only" id="btnRozpracovane" title="Rozpracované – přidá „Rozpracované - “ do předmětu" aria-label="Rozpracované">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/><path d="M13.5 6.5l4 4"/></svg>
+      </button>
+    </div>
+    <div class="grid5">
+      <button class="compose-only tpl" data-tpl="SK" title="Spádové klíny">SK</button>
+      <button class="compose-only tpl" data-tpl="RADON" title="Radon">RADON</button>
+      <button class="compose-only tpl" data-tpl="FIX" title="Fixace">FIX</button>
+      <button class="compose-only tpl" data-tpl="TOPDEK" title="TOPDEK">TOPDEK</button>
+      <button class="compose-only tpl" data-tpl="POZAR" title="Požární ujištění">POŽÁR</button>
+    </div>
+    <div id="pathBox" class="pathbox" hidden>
+      <label for="pathInput">Cesta do složky zakázky <span class="muted">(Enter = vložit, Esc = bez cesty)</span></label>
+      <input id="pathInput" type="text" autocomplete="off" spellcheck="false" placeholder="L:\Data-…\! Rozpracované\2026-…">
+      <div id="pathFound" class="found"></div>
+      <div class="btns pathbtns">
+        <button id="pathOk" class="primary">Vložit</button>
+        <button id="pathSkip">Bez cesty</button>
+      </div>
     </div>
   </details>
 
@@ -25,14 +59,13 @@
     <summary>Testovací funkce</summary>
     <div class="btns">
       <button id="btnEml">Načíst přiložené zadání (.eml)</button>
-      <button id="btnKontrola" data-mode="compose">KONTROLA ADRI</button>
-      <button id="btnSubject" data-mode="compose">Předmět bez „Ke kontrole“</button>
       <button id="btnDownload">Stáhnout jednotlivě</button>
       <button id="btnDiag">Diagnostika</button>
     </div>
   </details>
 
   <pre id="log"></pre>
+  <script src="templates.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

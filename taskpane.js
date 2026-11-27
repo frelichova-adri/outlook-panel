@@ -1,4 +1,4 @@
-/* Atelier DEK | Zakázky – panel (v0.4, testovací) */
+/* Atelier DEK | Zakázky – panel (v0.5, testovací) */
 
 const $ = id => document.getElementById(id);
 const log = m => { $("log").textContent += m + "\n"; };
@@ -25,9 +25,8 @@ Office.onReady(() => {
   $("btnSave").onclick = onSave;
   $("btnDownload").onclick = onDownload;
   $("btnEml").onclick = onReadEml;
-  $("btnKontrola").onclick = onKontrola;
-  $("btnSubject").onclick = onSubject;
   $("btnDiag").onclick = onDiag;
+  initOdevzdani();
   refreshUi();
 });
 
@@ -35,9 +34,9 @@ function refreshUi() {
   const it = cur();
   const read = isReadItem(it);
   $("fromWarn").innerHTML = "";
-  $("saveHint").textContent = !it ? "Otevři nějaký e-mail." : read ? "" : "Uloží přílohy konceptu a text e-mailu (.eml). Přílohy obsahuje jen Přeposlat, ne Odpovědět.";
-  $("saveHint").hidden = !$("saveHint").textContent;
-  document.querySelectorAll("[data-mode]").forEach(b => { b.hidden = b.dataset.mode === "compose" ? read : !read; });
+  document.querySelectorAll(".compose-only").forEach(b => { b.disabled = !it || read; });
+  $("odevzdaniHint").hidden = !(it && read);
+  hidePathBox();
   if (it && !read) checkFrom(it);
 }
 
@@ -198,35 +197,8 @@ async function checkFrom(it) {
     const from = await call(it.from, "getAsync");
     const addr = (from && from.emailAddress) || "";
     $("fromWarn").innerHTML = /ta\.praha@/i.test(addr)
-      ? '<div class="warn">⚠ Odesíláš z ta.praha – před odesláním přepni pole Od na svůj e-mail.</div>' : "";
+      ? '<div class="warn">⚠ Odesíláš z ta.praha! ⚠</div>' : "";
   } catch (e) {}
-}
-
-async function onKontrola() {
-  clearLog();
-  const it = cur();
-  try {
-    const type = await call(it.body, "getTypeAsync");
-    if (type === Office.CoercionType.Html) {
-      await call(it.body, "prependAsync", '<p style="font-family:Aptos,Calibri,sans-serif;font-size:11pt;color:#c82613"><b>KONTROLA ADRI</b></p>', { coercionType: Office.CoercionType.Html });
-    } else {
-      await call(it.body, "prependAsync", "KONTROLA ADRI\n\n", { coercionType: Office.CoercionType.Text });
-    }
-    log("Vloženo.");
-    checkFrom(it);
-  } catch (e) { log("CHYBA: " + errText(e)); }
-}
-
-async function onSubject() {
-  clearLog();
-  const it = cur();
-  try {
-    const s = await call(it.subject, "getAsync");
-    const n = s.replace(/^((?:(?:fw|fwd|re)\s*:\s*)*(?:URGENT\s*-\s*)?)Ke kontrole\s*-\s*/i, "$1");
-    if (n === s) { log("V předmětu není „Ke kontrole - “."); return; }
-    await call(it.subject, "setAsync", n);
-    log("Předmět upraven:\n" + n);
-  } catch (e) { log("CHYBA: " + errText(e)); }
 }
 
 function onDiag() {
@@ -240,4 +212,113 @@ function onDiag() {
   log("officeTheme: " + th);
   const sets = ["1.8", "1.12", "1.13", "1.14", "1.15"].map(v => v + "=" + (supports(v) ? "ano" : "ne"));
   log("Mailbox: " + sets.join(", "));
+}
+
+/* ---------- Odevzdání zakázky ---------- */
+
+let pendingTpl = null;
+
+function initOdevzdani() {
+  $("btnUrgent").onclick = () => editSubject(p => {
+    if (p.urgent) return "URGENT už v předmětu je.";
+    p.urgent = true;
+  });
+  $("btnKeKontrole").onclick = () => editSubject(p => {
+    if (p.status === "Ke kontrole") return "„Ke kontrole“ už v předmětu je.";
+    p.status = "Ke kontrole";
+  });
+  $("btnRozpracovane").onclick = () => editSubject(p => {
+    if (p.status === "Rozpracované") return "„Rozpracované“ už v předmětu je.";
+    p.status = "Rozpracované";
+  });
+  document.querySelectorAll(".tpl").forEach(b => { b.onclick = () => showPathBox(b.dataset.tpl); });
+
+  const inp = $("pathInput");
+  inp.oninput = updatePathFound;
+  inp.onkeydown = e => {
+    if (e.key === "Enter") { e.preventDefault(); confirmPath(true); }
+    else if (e.key === "Escape") { e.preventDefault(); confirmPath(false); }
+  };
+  $("pathOk").onclick = () => confirmPath(true);
+  $("pathSkip").onclick = () => confirmPath(false);
+}
+
+/* Upraví předmět rozepsaného e-mailu. fn vrátí text = nic neměnit (jen hláška). */
+async function editSubject(fn) {
+  clearLog();
+  const it = cur();
+  if (!it || isReadItem(it)) return;
+  try {
+    const before = await call(it.subject, "getAsync");
+    const p = parseSubject(before);
+    const msg = fn(p);
+    if (msg) { log(msg); return; }
+    const after = buildSubject(p);
+    if (after !== before) await call(it.subject, "setAsync", after);
+  } catch (e) { log("CHYBA: " + errText(e)); }
+}
+
+function showPathBox(key) {
+  pendingTpl = key;
+  document.querySelectorAll(".tpl").forEach(b => b.classList.toggle("active", b.dataset.tpl === key));
+  $("pathBox").hidden = false;
+  $("pathInput").value = "";
+  updatePathFound();
+  $("pathInput").focus();
+}
+
+function hidePathBox() {
+  pendingTpl = null;
+  $("pathBox").hidden = true;
+  document.querySelectorAll(".tpl").forEach(b => b.classList.remove("active"));
+}
+
+function updatePathFound() {
+  const v = cleanPath($("pathInput").value);
+  const el = $("pathFound");
+  if (!v) { el.textContent = "Bez cesty se vloží místa k doplnění."; el.className = "found none"; return; }
+  const code = codeFromPath(v);
+  el.textContent = code ? "✔ Číslo zakázky: " + code : "Číslo zakázky v cestě nenalezeno – vloží se " + CODE_PLACEHOLDER();
+  el.className = code ? "found" : "found none";
+}
+
+async function confirmPath(usePath) {
+  const key = pendingTpl;
+  const path = usePath ? cleanPath($("pathInput").value) : "";
+  hidePathBox();
+  if (key) await applyTemplate(key, path);
+}
+
+async function applyTemplate(key, path) {
+  clearLog();
+  const it = cur();
+  const tpl = TEMPLATES[key];
+  if (!it || isReadItem(it) || !tpl) return;
+  try {
+    /* Předmět */
+    const before = await call(it.subject, "getAsync");
+    const p = parseSubject(before);
+    const keep = p.code && !/x{6}/i.test(p.code) ? p.code : null;   // už zadané číslo neztratit
+    p.code = (path && codeFromPath(path)) || keep || CODE_PLACEHOLDER();
+    p.typ = tpl.typ;
+    await call(it.subject, "setAsync", buildSubject(p));
+
+    /* Text – jen pokud tam ještě není */
+    const html = await call(it.body, "getAsync", Office.CoercionType.Html);
+    const text = htmlToText(html);
+    const existing = Object.values(TEMPLATES).find(t => text.includes(plainFirstLine(t)));
+    if (existing) {
+      log(existing === tpl
+        ? "Předmět upraven. Text šablony už v e-mailu je – nevkládám ho znovu."
+        : "Předmět upraven. V e-mailu už je text jiné šablony – nový jsem nevložila. Smaž starý text a klikni znovu.");
+      return;
+    }
+    const type = await call(it.body, "getTypeAsync");
+    if (type === Office.CoercionType.Html) {
+      await call(it.body, "prependAsync", buildBodyHtml(tpl, path, detectFontStyle(html)), { coercionType: Office.CoercionType.Html });
+    } else {
+      const txt = htmlToText(buildBodyHtml(tpl, path, ""));
+      await call(it.body, "prependAsync", txt + "\n\n", { coercionType: Office.CoercionType.Text });
+    }
+  } catch (e) { log("CHYBA: " + errText(e)); }
 }

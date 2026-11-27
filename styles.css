@@ -37,10 +37,29 @@ button.primary:hover { background: var(--accent-hover); }
 button:disabled { opacity: .5; cursor: default; }
 button.full { display: flex; width: 100%; }
 
-.warn { background: var(--warn-bg); border: 1px solid var(--accent); color: var(--accent); padding: 6px 8px; border-radius: 4px; font-weight: 600; margin: 6px 0; }
+.warn { background: var(--warn-bg); border: 1px solid var(--accent); color: var(--accent); padding: 6px 8px; border-radius: 4px; font-weight: 600; margin: 6px 0; text-align: center; }
 .ok { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
 
 input[type="text"], input:not([type]) { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
 
 pre#log { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.4 Consolas, monospace; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; margin: 8px 0 0; }
 pre#log:empty { display: none; }
+
+/* Ikony (obrys, barva textu tlačítka) */
+.ico { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn .ico { width: 17px; height: 17px; }
+
+/* Mřížky tlačítek */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.grid3 button, .grid5 button { justify-content: center; padding: 6px 2px; min-width: 0; }
+.grid5 button { font-weight: 600; font-size: 12px; letter-spacing: .02em; }
+button.active { border-color: var(--accent); }
+
+/* Pole pro cestu */
+.pathbox { margin-top: 8px; padding: 8px; border: 1px solid var(--accent); border-radius: 4px; background: var(--surface); }
+.pathbox label { display: block; font-size: 12px; margin-bottom: 4px; }
+.pathbox .muted { margin: 0; font-size: 11px; }
+.pathbox .found { font-size: 12px; margin-top: 4px; min-height: 16px; color: var(--ok); }
+.pathbox .found.none { color: var(--muted); }
+.pathbtns { margin-top: 6px; }
