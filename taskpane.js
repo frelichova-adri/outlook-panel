@@ -277,6 +277,10 @@ function onDiag() {
   log("officeTheme: " + th);
   const sets = ["1.8", "1.12", "1.13", "1.14", "1.15"].map(v => v + "=" + (supports(v) ? "ano" : "ne"));
   log("Mailbox: " + sets.join(", "));
+  let rs = "?", ls = "?";
+  try { const v = Office.context.roamingSettings.get("podpis"); rs = v ? v.length + " znaků" : "prázdné"; } catch (e) { rs = "nedostupné"; }
+  try { const v = localStorage.getItem("set-podpis"); ls = v ? JSON.parse(v).length + " znaků" : "prázdné"; } catch (e) { ls = "nedostupné"; }
+  log("Podpis – Outlook: " + rs + " | prohlížeč: " + ls);
 }
 
 /* ---------- Odevzdání zakázky ---------- */
@@ -377,10 +381,11 @@ async function applyTemplate(key, path) {
         ? "Předmět upraven. Text šablony už v e-mailu je – nevkládám ho znovu."
         : "Předmět upraven. V e-mailu už je text jiné šablony – nový jsem nevložila. Smaž starý text a klikni znovu.");
     } else {
-      /* Podpis z Nastavení – jen když je vyplněný a v e-mailu ještě není */
+      /* Podpis z Nastavení – jen když je vyplněný a v nové části e-mailu (nad citací) ještě není */
       let sig = getSetting("podpis", "") || "";
       const key = signatureKey(sig);
-      if (sig && key && text.includes(key)) sig = "";
+      if (!sig) log("Pozn.: podpis v Nastavení není vyplněný – vkládám bez podpisu.");
+      else if (key && ownPart(text).includes(key)) { sig = ""; log("Podpis už v e-mailu je – nevkládám ho podruhé."); }
       const type = await call(it.body, "getTypeAsync");
       if (type === Office.CoercionType.Html) {
         await call(it.body, "prependAsync", buildBodyHtml(tpl, path, detectFontStyle(html), sig), { coercionType: Office.CoercionType.Html });
@@ -391,6 +396,14 @@ async function applyTemplate(key, path) {
     }
     watchAttachments(it);
   } catch (e) { log("CHYBA: " + errText(e)); }
+}
+
+/* Text nad citací původního e-mailu (před první hlavičkou „Od:“ / „From:“ nebo oddělovačem). */
+function ownPart(text) {
+  const t = String(text || "");
+  const cuts = [/(^|\n)\s*(Od|From)\s*:\s/i, /(^|\n)\s*_{10,}/, /(^|\n)\s*-{5,}\s*(Původní|Original)/i]
+    .map(re => { const m = t.match(re); return m ? m.index : -1; }).filter(i => i >= 0);
+  return cuts.length ? t.slice(0, Math.min(...cuts)) : t;
 }
 
 /* ---------- Upozornění „Připoj přílohy!“ ---------- */
