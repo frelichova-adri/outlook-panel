@@ -15,6 +15,7 @@
     #list button { display: flex; width: 100%; margin: 3px 0; padding: 6px 8px; text-align: left; }
     #needRoot button, #needPerm button { margin-top: 4px; }
     .small { font-size: 12px; }
+    .chk { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; color: var(--muted); }
     .links { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
     .links button { background: transparent; color: var(--muted); font-size: 12px; }
   </style>
@@ -34,6 +35,7 @@
 
   <div id="pickArea" hidden>
     <div class="row"><input id="q" placeholder="Hledat (číslo zakázky, adresa…)" autocomplete="off"></div>
+    <label class="small chk"><input type="checkbox" id="podklady" checked> Uložit do podsložky <b>PODKLADY</b></label>
     <div id="list"></div>
   </div>
 
@@ -91,17 +93,21 @@
       for (const f of hits) {
         const b = document.createElement("button");
         b.textContent = "📁 " + f.name;
-        b.onclick = () => choose(f);
+        b.onclick = () => choose(f, $("podklady").checked);
         list.appendChild(b);
       }
     }
 
-    function choose(handle) {
-      dir = handle;
+    let dirLabel = "";
+    async function choose(handle, usePodklady) {
+      try {
+        dir = usePodklady ? await handle.getDirectoryHandle("PODKLADY", { create: true }) : handle;
+      } catch (e) { log("Složku PODKLADY nejde otevřít/vytvořit: " + e.message); return; }
+      dirLabel = usePodklady ? handle.name + " \\ PODKLADY" : handle.name;
       show("pickArea", false); show("needPerm", false); show("needRoot", false);
       document.querySelector(".links").hidden = true;
-      $("rootInfo").textContent = "Ukládám do: " + handle.name;
-      send({ type: "ready", dir: handle.name });
+      $("rootInfo").textContent = "Ukládám do: " + dirLabel + " …";
+      send({ type: "ready", dir: dirLabel });
     }
 
     async function pickRoot() {
@@ -115,6 +121,8 @@
 
     Office.onReady(() => {
       $("q").oninput = render;
+      kvGet("podklady").then(v => { if (v === false) $("podklady").checked = false; }).catch(() => {});
+      $("podklady").onchange = () => kvSet("podklady", $("podklady").checked);
       $("q").onkeydown = e => { if (e.key === "Enter") { const first = $("list").querySelector("button"); if (first) first.click(); } };
       $("btnSetRoot").onclick = pickRoot;
       $("btnChangeRoot").onclick = pickRoot;
@@ -123,23 +131,29 @@
         if (p === "granted") await listFolders(); else log("Přístup nebyl povolen.");
       };
       $("btnOther").onclick = async () => {
-        try { choose(await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" })); }
+        try { await choose(await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" }), false); }
         catch (e) { if (e.name !== "AbortError") log(e.name + ": " + e.message); }
       };
 
       Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, async arg => {
         let m; try { m = JSON.parse(arg.message); } catch (e) { return; }
         if (m.type === "chunk") {
-          const b = buf[m.name] || (buf[m.name] = { kind: m.kind, total: m.total, parts: [] });
-          b.parts[m.i] = m.data;
-          if (b.parts.filter(x => x != null).length === b.total) {
-            files.push(b.kind === "b64" ? { name: m.name, b64: b.parts.join("") } : { name: m.name, text: b.parts.join("") });
-            log("Přijato: " + m.name);
+          const b = buf[m.fi] || (buf[m.fi] = { name: m.name, kind: m.kind, total: m.total, parts: [], got: 0 });
+          if (b.parts[m.i] == null) { b.parts[m.i] = m.data; b.got++; }
+          if (b.got === b.total) {
+            files.push(b.kind === "b64" ? { name: b.name, b64: b.parts.join("") } : { name: b.name, text: b.parts.join("") });
+            b.got = -1;
           }
         } else if (m.type === "abort") {
           log("Zrušeno: " + m.message);
         } else if (m.type === "done") {
-          try { send({ type: "finished", dir: dir.name, written: await writeFilesToDir(dir, files) }); }
+          try {
+            if (files.length !== m.count) throw new Error("přeneseno " + files.length + " z " + m.count + " souborů – zkus to znovu");
+            const written = await writeFilesToDir(dir, files);
+            $("rootInfo").textContent = "✔ Uloženo " + written.length + " souborů.";
+            if (m.errors && m.errors.length) log("Nepodařilo se načíst:\n• " + m.errors.join("\n• "));
+            send({ type: "finished", dir: dirLabel, written });
+          }
           catch (e) { send({ type: "error", message: e.message || e.name }); log("CHYBA: " + e.message); }
         }
       });

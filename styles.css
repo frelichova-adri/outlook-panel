@@ -17,6 +17,8 @@ header h1 { font-size: 15px; margin: 0; font-weight: 600; }
 header h1 .sep { color: var(--accent); margin: 0 4px; }
 .ver { font-size: 10px; color: var(--muted); margin-left: 4px; font-weight: 400; }
 .muted { color: var(--muted); margin: 2px 0 8px; font-size: 12px; }
+.ver-line { font-size: 11px; margin: 0 0 4px; }
+.err { color: var(--accent); }
 
 /* Bloky – rozbalovací */
 details.block { border-top: 1px solid var(--line); padding: 4px 0 8px; }
