@@ -5,56 +5,147 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Uložit do složky</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="common.js"></script>
+  <script>applyThemeEarly();</script>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .row { display: flex; gap: 6px; }
+    .row input { flex: 1; padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+    #list { margin-top: 6px; max-height: 60vh; overflow: auto; }
+    #list button { display: flex; width: 100%; margin: 3px 0; padding: 6px 8px; text-align: left; }
+    #needRoot button, #needPerm button { margin-top: 4px; }
+    .small { font-size: 12px; }
+    .links { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .links button { background: transparent; color: var(--muted); font-size: 12px; }
+  </style>
 </head>
 <body>
   <h1>Uložit do složky</h1>
-  <p class="muted">Klikni a vyber složku zakázky.</p>
-  <button id="btnPick" class="primary" disabled>Vybrat složku…</button>
+  <p id="rootInfo" class="muted">Načítám…</p>
+
+  <div id="needRoot" hidden>
+    <p class="small">Nejdřív jednou vyber složku, ve které máš zakázky (např. <b>! Rozpracované</b>). Panel si ji zapamatuje.</p>
+    <button id="btnSetRoot" class="primary">Vybrat hlavní složku zakázek…</button>
+  </div>
+
+  <div id="needPerm" hidden>
+    <button id="btnPerm" class="primary">Otevřít složky zakázek</button>
+  </div>
+
+  <div id="pickArea" hidden>
+    <div class="row"><input id="q" placeholder="Hledat (číslo zakázky, adresa…)" autocomplete="off"></div>
+    <div id="list"></div>
+  </div>
+
+  <div class="links">
+    <button id="btnOther">Jiná složka…</button>
+    <button id="btnChangeRoot">Změnit hlavní složku</button>
+  </div>
+
   <pre id="log"></pre>
-  <script src="common.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const log = m => { $("log").textContent += m + "\n"; };
-    let dir = null;
-    const buf = {};      // name -> {kind, total, parts[]}
-    const files = [];
+    const show = (id, on) => { $(id).hidden = !on; };
+    let root = null, dir = null, folders = [];
+    const buf = {}, files = [];
+    const hint = new URLSearchParams(location.search).get("q") || "";
+
+    /* ---- IndexedDB: zapamatovaná hlavní složka ---- */
+    function idb() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open("panel-zakazek", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    }
+    async function kvGet(k) { const db = await idb(); return new Promise(r => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); }
+    async function kvSet(k, v) { const db = await idb(); return new Promise(r => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => r(); t.onerror = () => r(); }); }
 
     function send(o) { Office.context.ui.messageParent(JSON.stringify(o)); }
 
+    async function init() {
+      $("q").value = hint;
+      try { root = await kvGet("root"); } catch (e) { root = null; }
+      if (!root) { $("rootInfo").textContent = "Hlavní složka zatím není nastavená."; show("needRoot", true); return; }
+      $("rootInfo").textContent = "Hlavní složka: " + root.name;
+      const p = await root.queryPermission({ mode: "readwrite" });
+      if (p === "granted") await listFolders(); else show("needPerm", true);
+    }
+
+    async function listFolders() {
+      show("needPerm", false); show("needRoot", false);
+      folders = [];
+      for await (const [name, h] of root.entries()) if (h.kind === "directory") folders.push(h);
+      folders.sort((a, b) => b.name.localeCompare(a.name, "cs"));
+      show("pickArea", true);
+      render();
+      $("q").focus();
+    }
+
+    function render() {
+      const q = $("q").value.trim().toLowerCase();
+      const hits = folders.filter(f => !q || f.name.toLowerCase().includes(q)).slice(0, 40);
+      const list = $("list"); list.innerHTML = "";
+      if (!hits.length) { list.innerHTML = '<p class="muted small">Nic nenalezeno.</p>'; return; }
+      for (const f of hits) {
+        const b = document.createElement("button");
+        b.textContent = "📁 " + f.name;
+        b.onclick = () => choose(f);
+        list.appendChild(b);
+      }
+    }
+
+    function choose(handle) {
+      dir = handle;
+      show("pickArea", false); show("needPerm", false); show("needRoot", false);
+      document.querySelector(".links").hidden = true;
+      $("rootInfo").textContent = "Ukládám do: " + handle.name;
+      send({ type: "ready", dir: handle.name });
+    }
+
+    async function pickRoot() {
+      try {
+        root = await window.showDirectoryPicker({ id: "koren", mode: "readwrite" });
+        await kvSet("root", root);
+        $("rootInfo").textContent = "Hlavní složka: " + root.name;
+        await listFolders();
+      } catch (e) { if (e.name !== "AbortError") log(e.name + ": " + e.message); }
+    }
+
     Office.onReady(() => {
-      $("btnPick").disabled = false;
+      $("q").oninput = render;
+      $("q").onkeydown = e => { if (e.key === "Enter") { const first = $("list").querySelector("button"); if (first) first.click(); } };
+      $("btnSetRoot").onclick = pickRoot;
+      $("btnChangeRoot").onclick = pickRoot;
+      $("btnPerm").onclick = async () => {
+        const p = await root.requestPermission({ mode: "readwrite" });
+        if (p === "granted") await listFolders(); else log("Přístup nebyl povolen.");
+      };
+      $("btnOther").onclick = async () => {
+        try { choose(await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" })); }
+        catch (e) { if (e.name !== "AbortError") log(e.name + ": " + e.message); }
+      };
+
       Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, async arg => {
         let m; try { m = JSON.parse(arg.message); } catch (e) { return; }
         if (m.type === "chunk") {
           const b = buf[m.name] || (buf[m.name] = { kind: m.kind, total: m.total, parts: [] });
           b.parts[m.i] = m.data;
           if (b.parts.filter(x => x != null).length === b.total) {
-            const data = b.parts.join("");
-            files.push(b.kind === "b64" ? { name: m.name, b64: data } : { name: m.name, text: data });
+            files.push(b.kind === "b64" ? { name: m.name, b64: b.parts.join("") } : { name: m.name, text: b.parts.join("") });
             log("Přijato: " + m.name);
           }
+        } else if (m.type === "abort") {
+          log("Zrušeno: " + m.message);
         } else if (m.type === "done") {
-          try {
-            const written = await writeFilesToDir(dir, files);
-            log("Hotovo.");
-            send({ type: "finished", written });
-          } catch (e) { send({ type: "error", message: e.message || e.name }); log("CHYBA: " + e.message); }
+          try { send({ type: "finished", dir: dir.name, written: await writeFilesToDir(dir, files) }); }
+          catch (e) { send({ type: "error", message: e.message || e.name }); log("CHYBA: " + e.message); }
         }
       });
-    });
 
-    $("btnPick").onclick = async () => {
-      if (!("showDirectoryPicker" in window)) { send({ type: "error", message: "Ani okno nepodporuje výběr složky." }); log("Nepodporováno."); return; }
-      try {
-        dir = await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" });
-        log("Složka: " + dir.name + " – čekám na soubory…");
-        send({ type: "ready", dir: dir.name });
-      } catch (e) {
-        if (e.name !== "AbortError") send({ type: "error", message: e.name + ": " + e.message });
-        log(e.name + ": " + e.message);
-      }
-    };
+      init().catch(e => log("CHYBA: " + e.message));
+    });
   </script>
 </body>
 </html>

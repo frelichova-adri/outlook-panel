@@ -3,34 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Panel zakázek – TEST</title>
+  <title>Atelier DEK | Zakázky</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="common.js"></script>
+  <script>applyThemeEarly();</script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Panel zakázek <span class="tag">TEST</span></h1>
-  <p id="mode" class="muted">Načítám…</p>
+  <header>
+    <h1>Atelier DEK<span class="sep">|</span>Zakázky<span class="ver">v0.3</span></h1>
+    <p id="mode" class="muted">Načítám…</p>
+  </header>
+  <div id="fromWarn"></div>
 
-  <section id="read" hidden>
-    <h2>Přijatý e-mail</h2>
-    <button id="btnSave" class="primary">Uložit e-mail a přílohy do složky</button>
-    <button id="btnDownload">Záloha: stáhnout soubory jednotlivě</button>
-    <button id="btnEml">Načíst přiložený zadávací e-mail (.eml)</button>
-  </section>
+  <details class="block" data-key="ulozeni" open>
+    <summary>Uložení do složky</summary>
+    <p id="saveHint" class="hint"></p>
+    <div class="btns">
+      <button id="btnSave" class="primary">💾 Uložit e-mail a přílohy</button>
+    </div>
+  </details>
 
-  <section id="compose" hidden>
-    <h2>Rozepsaný e-mail</h2>
-    <div id="fromWarn"></div>
-    <button id="btnKontrola" class="primary">Vložit „KONTROLA ADRI“ na začátek</button>
-    <button id="btnSubject">Předmět: odstranit „Ke kontrole - “</button>
-  </section>
-
-  <section>
-    <button id="btnDiag" class="ghost">Diagnostika (pošli mi výsledek)</button>
-  </section>
+  <details class="block" data-key="test">
+    <summary>Testovací funkce</summary>
+    <div class="btns">
+      <button id="btnEml">Načíst přiložené zadání (.eml)</button>
+      <button id="btnKontrola" data-mode="compose">KONTROLA ADRI</button>
+      <button id="btnSubject" data-mode="compose">Předmět bez „Ke kontrole“</button>
+      <button id="btnDownload">Stáhnout jednotlivě</button>
+      <button id="btnDiag">Diagnostika</button>
+    </div>
+  </details>
 
   <pre id="log"></pre>
-  <script src="common.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

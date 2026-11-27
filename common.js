@@ -1,5 +1,69 @@
 /* Společné pomocné funkce pro panel i dialog. */
 
+/* ---------- Motiv (světlý / tmavý) ---------- */
+
+function setTheme(dark) { document.documentElement.dataset.theme = dark ? "dark" : "light"; }
+
+/* Před načtením Office: parametr ?t= z URL, jinak nastavení systému. */
+function applyThemeEarly() {
+  const t = new URLSearchParams(location.search).get("t");
+  if (t === "dark" || t === "light") return setTheme(t === "dark");
+  try { setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { setTheme(false); }
+}
+
+function isDarkColor(hex) {
+  const m = String(hex || "").replace("#", "").match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.5;
+}
+
+/* Po načtení Office: motiv Outlooku (Mailbox 1.14), jinak ponechá dřívější volbu. */
+function applyOfficeTheme() {
+  try {
+    const th = Office.context.officeTheme;
+    const d = th && isDarkColor(th.bodyBackgroundColor);
+    if (d !== null && d !== undefined) setTheme(d);
+  } catch (e) { /* ponechat */ }
+  return document.documentElement.dataset.theme;
+}
+
+/* ---------- Rozbalovací bloky: pamatuje si stav ---------- */
+
+function initBlocks() {
+  document.querySelectorAll("details.block[data-key]").forEach(d => {
+    const k = "blok-" + d.dataset.key;
+    try { const v = localStorage.getItem(k); if (v !== null) d.open = v === "1"; } catch (e) {}
+    d.addEventListener("toggle", () => { try { localStorage.setItem(k, d.open ? "1" : "0"); } catch (e) {} });
+  });
+}
+
+/* ---------- Sestavení .eml z rozepsaného e-mailu ---------- */
+
+function utf8B64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function buildEml({ subject, html, from }) {
+  const lines = [
+    "MIME-Version: 1.0",
+    "Date: " + new Date().toUTCString(),
+    "Subject: =?utf-8?B?" + utf8B64(subject || "") + "?="
+  ];
+  if (from) lines.push("From: =?utf-8?B?" + utf8B64(from) + "?=");
+  lines.push("Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", utf8B64(html || "").replace(/.{76}/g, "$&\r\n"));
+  return lines.join("\r\n");
+}
+
+function stripPrefixes(subject) {
+  let s = String(subject || "");
+  for (let i = 0; i < 5; i++) s = s.replace(/^\s*(fw|fwd|re|odp|vs|přep|předat)\s*:\s*/i, "");
+  return s.trim();
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64.replace(/\s+/g, ""));
   const bytes = new Uint8Array(bin.length);

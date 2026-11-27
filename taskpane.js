@@ -1,6 +1,6 @@
-/* Panel zakázek – TESTOVACÍ VERZE */
+/* Atelier DEK | Zakázky – panel (v0.3, testovací) */
 
-let item;
+let item, isRead = true;
 const $ = id => document.getElementById(id);
 const log = m => { $("log").textContent += m + "\n"; };
 const clearLog = () => { $("log").textContent = ""; };
@@ -12,20 +12,30 @@ function call(obj, method, ...args) {
   });
 }
 const supports = v => Office.context.requirements.isSetSupported("Mailbox", v);
+const errText = e => (e && (e.message || e.name)) || String(e);
 
 Office.onReady(() => {
+  applyOfficeTheme();
+  try {
+    Office.context.mailbox.addHandlerAsync(Office.EventType.OfficeThemeChanged, () => applyOfficeTheme());
+  } catch (e) { /* starší verze */ }
+  initBlocks();
+
   item = Office.context.mailbox.item;
   if (!item) { $("mode").textContent = "Otevři nějaký e-mail."; return; }
-  const isRead = typeof item.subject === "string";
+  isRead = typeof item.subject === "string";
+
   if (isRead) {
-    $("mode").textContent = "Režim: čtení e-mailu";
-    $("read").hidden = false;
+    $("mode").textContent = "Přijatý e-mail";
+    $("saveHint").textContent = "Uloží e-mail (.eml) a všechny přílohy do vybrané složky.";
   } else {
-    $("mode").textContent = "Režim: psaní e-mailu";
-    $("compose").hidden = false;
+    $("mode").textContent = "Rozepsaný e-mail";
+    $("saveHint").textContent = "Ve sdílené schránce: použij Přeposlat. Uloží přílohy a text e-mailu (.eml), pak koncept zahoď.";
     checkFrom();
   }
-  $("btnSave").onclick = onSaveToFolder;
+  document.querySelectorAll("[data-mode]").forEach(b => { b.hidden = b.dataset.mode === "compose" ? isRead : !isRead; });
+
+  $("btnSave").onclick = () => { clearLog(); saveViaDialog(); };
   $("btnDownload").onclick = onDownload;
   $("btnEml").onclick = onReadEml;
   $("btnKontrola").onclick = onKontrola;
@@ -33,71 +43,74 @@ Office.onReady(() => {
   $("btnDiag").onclick = onDiag;
 });
 
-/* ---------- ČTENÍ: sběr e-mailu a příloh ---------- */
+/* ---------- Sběr souborů ---------- */
 
-async function collectFiles() {
+const F = () => Office.MailboxEnums.AttachmentContentFormat;
+
+async function attachmentToFile(a, getContent) {
+  const c = await getContent(a.id);
+  if (c.format === F().Base64) return { name: safeName(a.name), b64: c.content };
+  if (c.format === F().Eml) return { name: safeName(/\.eml$/i.test(a.name) ? a.name : a.name + ".eml"), text: c.content };
+  if (c.format === F().ICalendar) return { name: safeName(a.name + ".ics"), text: c.content };
+  log("! " + a.name + " je jen odkaz do cloudu – přeskočeno.");
+  return null;
+}
+
+/* Přijatý e-mail: originál .eml + přílohy. */
+async function collectRead() {
   const files = [];
-  const subj = item.subject || "email";
   if (supports("1.14")) {
-    log("Načítám samotný e-mail…");
-    const b64 = await call(item, "getAsFileAsync");
-    files.push({ name: safeName(subj) + ".eml", b64 });
-  } else {
-    log("! Uložení celého e-mailu (.eml) tady není podporováno (Mailbox 1.14).");
-  }
+    files.push({ name: safeName(item.subject || "email") + ".eml", b64: await call(item, "getAsFileAsync") });
+  } else log("! Uložení celého e-mailu tady není podporováno.");
   for (const a of item.attachments || []) {
     if (a.isInline) continue;
-    log("Načítám přílohu: " + a.name);
-    const c = await call(item, "getAttachmentContentAsync", a.id);
-    const F = Office.MailboxEnums.AttachmentContentFormat;
-    if (c.format === F.Base64) files.push({ name: safeName(a.name), b64: c.content });
-    else if (c.format === F.Eml) files.push({ name: safeName(/\.eml$/i.test(a.name) ? a.name : a.name + ".eml"), text: c.content });
-    else if (c.format === F.ICalendar) files.push({ name: safeName(a.name + ".ics"), text: c.content });
-    else log("! Příloha " + a.name + " je jen odkaz do cloudu, přeskakuji.");
+    const f = await attachmentToFile(a, id => call(item, "getAttachmentContentAsync", id));
+    if (f) files.push(f);
   }
   return files;
 }
 
-/* Hlavní test: výběr složky přímo v panelu, jinak přes dialogové okno. */
-async function onSaveToFolder() {
-  clearLog();
-  if (!("showDirectoryPicker" in window)) {
-    log("Panel nepodporuje výběr složky → zkouším samostatné okno.");
-    return saveViaDialog();
+/* Rozepsaný e-mail (Přeposlat): přílohy konceptu + text e-mailu sestavený do .eml. */
+async function collectCompose() {
+  const files = [];
+  const atts = await call(item, "getAttachmentsAsync");
+  for (const a of atts) {
+    if (a.isInline) continue;
+    const f = await attachmentToFile(a, id => call(item, "getAttachmentContentAsync", id));
+    if (f) files.push(f);
   }
-  let dir;
-  try {
-    dir = await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" });
-  } catch (e) {
-    if (e.name === "AbortError") { log("Zrušeno."); return; }
-    log("Výběr složky v panelu nejde (" + e.name + ": " + e.message + ")");
-    log("→ zkouším samostatné okno.");
-    return saveViaDialog();
-  }
-  try {
-    log("Vybraná složka: " + dir.name);
-    const files = await collectFiles();
-    const written = await writeFilesToDir(dir, files);
-    log("\nHOTOVO – uloženo " + written.length + " souborů (metoda: panel):\n• " + written.join("\n• "));
-  } catch (e) {
-    log("CHYBA: " + (e.message || e.name || e));
-  }
+  const subject = stripPrefixes(await call(item.subject, "getAsync")) || "email";
+  const html = await call(item.body, "getAsync", Office.CoercionType.Html);
+  /* Odesílatel původního e-mailu z hlavičky přeposlání („Od: …“). */
+  const m = htmlToText(html).match(/(?:^|\n)\s*(?:Od|From)\s*:\s*([^\n]+)/i);
+  files.unshift({ name: safeName(subject) + ".eml", text: buildEml({ subject, html, from: m ? m[1].trim() : "" }) });
+  if (!atts.filter(a => !a.isInline).length) log("Pozn.: koncept nemá přílohy. U odpovědi se přílohy nepřenáší – použij Přeposlat.");
+  return files;
 }
 
-/* Záložní cesta: dialogové okno Office (samostatné okno). */
-function saveViaDialog() {
-  if (!Office.context.requirements.isSetSupported("DialogApi", "1.2")) {
-    log("! Dialogové okno s předáváním dat není podporováno (DialogApi 1.2).");
-    return;
-  }
-  const url = new URL("dialog.html", window.location.href).href;
-  Office.context.ui.displayDialogAsync(url, { height: 40, width: 30, displayInIframe: false }, res => {
+const collectFiles = () => isRead ? collectRead() : collectCompose();
+
+/* ---------- Uložení přes samostatné okno ---------- */
+
+async function currentSubject() {
+  return isRead ? (item.subject || "") : await call(item.subject, "getAsync").catch(() => "");
+}
+
+async function saveViaDialog() {
+  if (!Office.context.requirements.isSetSupported("DialogApi", "1.2")) { log("! Okno pro ukládání tu není podporováno."); return; }
+  const url = new URL("dialog.html", window.location.href);
+  const m = String(await currentSubject()).match(/\d{4}-\d{6}/);
+  if (m) url.searchParams.set("q", m[0]);
+  url.searchParams.set("t", document.documentElement.dataset.theme || "light");
+  log("Otevírám okno pro výběr složky…");
+
+  Office.context.ui.displayDialogAsync(url.href, { height: 60, width: 35, displayInIframe: false, promptBeforeOpen: false }, res => {
     if (res.status !== Office.AsyncResultStatus.Succeeded) { log("Okno nejde otevřít: " + res.error.message); return; }
     const dialog = res.value;
     dialog.addEventHandler(Office.EventType.DialogMessageReceived, async arg => {
       let msg; try { msg = JSON.parse(arg.message); } catch (e) { return; }
       if (msg.type === "ready") {
-        log("Okno: složka vybrána (" + msg.dir + "), posílám soubory…");
+        log("Složka: " + msg.dir + " – načítám soubory…");
         try {
           const files = await collectFiles();
           const CH = 30000;
@@ -109,19 +122,25 @@ function saveViaDialog() {
             }
           }
           dialog.messageChild(JSON.stringify({ type: "done" }));
-        } catch (e) { log("CHYBA: " + (e.message || e)); }
+        } catch (e) {
+          log("CHYBA: " + errText(e));
+          dialog.messageChild(JSON.stringify({ type: "abort", message: errText(e) }));
+        }
       } else if (msg.type === "finished") {
-        log("\nHOTOVO – uloženo " + msg.written.length + " souborů (metoda: okno):\n• " + msg.written.join("\n• "));
         dialog.close();
+        clearLog();
+        log("✔ Uloženo " + msg.written.length + " souborů do „" + msg.dir + "“:\n• " + msg.written.join("\n• "));
+        if (!isRead) log("\nTeď můžeš koncept zahodit.");
       } else if (msg.type === "error") {
         log("CHYBA v okně: " + msg.message);
       }
     });
-    dialog.addEventHandler(Office.EventType.DialogEventReceived, arg => log("Okno zavřeno (" + arg.error + ")."));
+    dialog.addEventHandler(Office.EventType.DialogEventReceived, () => log("Okno zavřeno."));
   });
 }
 
-/* Záloha: stažení jednotlivých souborů do Stažených souborů. */
+/* ---------- Testovací funkce ---------- */
+
 async function onDownload() {
   clearLog();
   try {
@@ -129,43 +148,38 @@ async function onDownload() {
     for (const f of files) {
       const blob = f.b64 != null ? new Blob([b64ToBytes(f.b64)]) : new Blob([f.text]);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = f.name;
+      a.href = URL.createObjectURL(blob); a.download = f.name;
       document.body.appendChild(a); a.click(); a.remove();
       await new Promise(r => setTimeout(r, 400));
     }
-    log("\nOdesláno ke stažení: " + files.length + " souborů. Zkontroluj složku Stažené soubory.");
-  } catch (e) { log("CHYBA: " + (e.message || e)); }
+    log("Odesláno ke stažení: " + files.length + " souborů.");
+  } catch (e) { log("CHYBA: " + errText(e)); }
 }
 
-/* Test: načtení přiloženého zadávacího e-mailu. */
 async function onReadEml() {
   clearLog();
-  const att = (item.attachments || []).find(a => /\.eml$/i.test(a.name) || a.attachmentType === Office.MailboxEnums.AttachmentType.Item);
-  if (!att) { log("V e-mailu není příloha .eml."); return; }
   try {
-    log("Čtu přílohu: " + att.name);
+    const atts = isRead ? (item.attachments || []) : await call(item, "getAttachmentsAsync");
+    const att = atts.find(a => /\.eml$/i.test(a.name) || a.attachmentType === Office.MailboxEnums.AttachmentType.Item);
+    if (!att) { log("V e-mailu není příloha .eml."); return; }
     const c = await call(item, "getAttachmentContentAsync", att.id);
-    const raw = c.format === Office.MailboxEnums.AttachmentContentFormat.Base64 ? bytesToLatin1(b64ToBytes(c.content)) : c.content;
+    const raw = c.format === F().Base64 ? bytesToLatin1(b64ToBytes(c.content)) : c.content;
     const e = parseEml(raw);
-    log("Od (TvR):  " + e.from);
-    log("Předmět:   " + e.subject);
-    log("Datum:     " + e.date);
+    log("Od (TvR):  " + e.from + "\nPředmět:   " + e.subject + "\nDatum:     " + e.date);
     log("\n--- začátek textu ---\n" + e.text.slice(0, 800) + (e.text.length > 800 ? "\n…" : ""));
-  } catch (err) { log("CHYBA: " + (err.message || err)); }
+  } catch (err) { log("CHYBA: " + errText(err)); }
 }
-
-/* ---------- PSANÍ ---------- */
 
 async function checkFrom() {
   const box = $("fromWarn");
-  if (!supports("1.7")) { box.innerHTML = ""; return; }
+  if (!supports("1.7")) return;
   try {
     const from = await call(item.from, "getAsync");
     const addr = (from && from.emailAddress) || "";
-    if (/ta\.praha@/i.test(addr)) box.innerHTML = '<div class="warn">⚠ Odesíláš z ta.praha! Přepni pole Od na svůj e-mail.</div>';
-    else box.innerHTML = '<div class="ok">Odesílatel: ' + addr + "</div>";
-  } catch (e) { box.textContent = "Odesílatele nejde zjistit: " + e.message; }
+    box.innerHTML = /ta\.praha@/i.test(addr)
+      ? '<div class="warn">⚠ Odesíláš z ta.praha – před odesláním přepni pole Od na svůj e-mail.</div>'
+      : "";
+  } catch (e) { /* nevadí */ }
 }
 
 async function onKontrola() {
@@ -179,30 +193,29 @@ async function onKontrola() {
     }
     log("Vloženo.");
     checkFrom();
-  } catch (e) { log("CHYBA: " + e.message); }
+  } catch (e) { log("CHYBA: " + errText(e)); }
 }
 
 async function onSubject() {
   clearLog();
   try {
     const s = await call(item.subject, "getAsync");
-    const n = s.replace(/^((?:URGENT\s*-\s*)?)Ke kontrole\s*-\s*/i, "$1");
+    const n = s.replace(/^((?:(?:fw|fwd|re)\s*:\s*)*(?:URGENT\s*-\s*)?)Ke kontrole\s*-\s*/i, "$1");
     if (n === s) { log("V předmětu není „Ke kontrole - “."); return; }
     await call(item.subject, "setAsync", n);
     log("Předmět upraven:\n" + n);
-  } catch (e) { log("CHYBA: " + e.message); }
+  } catch (e) { log("CHYBA: " + errText(e)); }
 }
-
-/* ---------- Diagnostika ---------- */
 
 function onDiag() {
   clearLog();
   const d = Office.context.diagnostics || {};
-  log("Aplikace: " + d.host + " | platforma: " + d.platform + " | verze: " + d.version);
+  let th = "?";
+  try { th = JSON.stringify(Office.context.officeTheme); } catch (e) {}
+  log("Aplikace: " + d.host + " | " + d.platform + " | " + d.version);
   log("Účet: " + Office.context.mailbox.userProfile.emailAddress);
-  log("V iframe: " + (window.self !== window.top));
-  log("showDirectoryPicker: " + ("showDirectoryPicker" in window));
-  log("DialogApi 1.2: " + Office.context.requirements.isSetSupported("DialogApi", "1.2"));
-  const sets = ["1.7", "1.8", "1.10", "1.12", "1.13", "1.14", "1.15"].map(v => v + "=" + (supports(v) ? "ano" : "ne"));
+  log("Režim: " + (isRead ? "čtení" : "psaní") + " | motiv: " + document.documentElement.dataset.theme);
+  log("officeTheme: " + th);
+  const sets = ["1.8", "1.12", "1.13", "1.14", "1.15"].map(v => v + "=" + (supports(v) ? "ano" : "ne"));
   log("Mailbox: " + sets.join(", "));
 }

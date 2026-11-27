@@ -1,16 +1,44 @@
-:root { --accent: #c82613; --text: #1f1f1f; --muted: #666; --bg: #fff; --line: #ddd; }
+/* Atelier DEK | Zakázky – vzhled (světlý / tmavý podle Outlooku) */
+:root {
+  --accent: #c82613; --accent-hover: #a91f0f; --on-accent: #fff;
+  --text: #1f1f1f; --muted: #616161; --bg: #ffffff; --surface: #f5f5f5; --surface-hover: #ebebeb;
+  --line: #d6d6d6; --warn-bg: #fde7e4; --ok: #2e7d32; --ok-bg: #e8f5e9;
+}
+:root[data-theme="dark"] {
+  --accent: #e0442f; --accent-hover: #f0604c; --on-accent: #fff;
+  --text: #f0f0f0; --muted: #a8a8a8; --bg: #1f1f1f; --surface: #2b2b2b; --surface-hover: #363636;
+  --line: #3d3d3d; --warn-bg: #3b1f1b; --ok: #7bc67e; --ok-bg: #1d2e1e;
+}
 * { box-sizing: border-box; }
-body { margin: 0; padding: 12px; font: 14px/1.4 "Segoe UI", Aptos, sans-serif; color: var(--text); background: var(--bg); }
-h1 { font-size: 16px; margin: 0 0 4px; }
-h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
-.tag { background: var(--accent); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 3px; vertical-align: middle; }
-.muted { color: var(--muted); margin: 0; }
-button { display: block; width: 100%; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: #f6f6f6; font: inherit; text-align: left; cursor: pointer; }
-button:hover { background: #ececec; }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-button.primary:hover { background: #a91f0f; }
-button.ghost { background: transparent; color: var(--muted); font-size: 12px; }
+html, body { background: var(--bg); color: var(--text); }
+body { margin: 0; padding: 10px 12px; font: 13px/1.4 "Segoe UI", Aptos, sans-serif; }
+
+header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+header h1 .sep { color: var(--accent); margin: 0 4px; }
+.ver { font-size: 10px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+.muted { color: var(--muted); margin: 2px 0 8px; font-size: 12px; }
+
+/* Bloky – rozbalovací */
+details.block { border-top: 1px solid var(--line); padding: 4px 0 8px; }
+details.block > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; padding: 6px 0; font-weight: 600; font-size: 13px; }
+details.block > summary::-webkit-details-marker { display: none; }
+details.block > summary::before { content: "›"; display: inline-block; width: 12px; text-align: center; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .15s; }
+details.block[open] > summary::before { transform: rotate(90deg); }
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+
+/* Tlačítka – menší, vedle sebe */
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+button:hover { background: var(--surface-hover); }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.primary:hover { background: var(--accent-hover); }
 button:disabled { opacity: .5; cursor: default; }
-#fromWarn .warn { background: #fde7e4; border: 1px solid var(--accent); color: var(--accent); padding: 8px; border-radius: 4px; font-weight: 600; }
-#fromWarn .ok { background: #e8f5e9; border: 1px solid #2e7d32; color: #2e7d32; padding: 8px; border-radius: 4px; }
-pre#log { white-space: pre-wrap; word-break: break-word; font: 12px/1.4 Consolas, monospace; background: #fafafa; border: 1px solid var(--line); border-radius: 4px; padding: 8px; min-height: 40px; }
+button.full { display: flex; width: 100%; }
+
+.warn { background: var(--warn-bg); border: 1px solid var(--accent); color: var(--accent); padding: 6px 8px; border-radius: 4px; font-weight: 600; margin: 6px 0; }
+.ok { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
+
+input[type="text"], input:not([type]) { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+
+pre#log { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.4 Consolas, monospace; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; margin: 8px 0 0; }
+pre#log:empty { display: none; }
