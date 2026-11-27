@@ -84,3 +84,33 @@ button.active { border-color: var(--accent); }
 .state { font-size: 12px; color: var(--muted); align-self: center; }
 .state.ok { color: var(--ok); background: none; border: 0; padding: 0; margin: 0; }
 .state.bad { color: var(--accent); }
+
+/* v0.7 */
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid4 button { justify-content: center; padding: 6px 2px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.grid2:first-of-type { margin-top: 0; }
+.grid2 button { justify-content: center; min-width: 0; }
+.kw-btn { font-weight: 700; }
+.kw-green { color: #0C882A; }
+.kw-red { color: #c82613; }
+:root[data-theme="dark"] .kw-green { color: #5cc274; }
+:root[data-theme="dark"] .kw-red { color: #f0705e; }
+.note { background: #fff6d6; border: 1px solid #d9a400; color: #5c4500; padding: 6px 8px; border-radius: 4px; margin: 8px 0 0; font-size: 12px; }
+:root[data-theme="dark"] .note { background: #3a3110; border-color: #b38a00; color: #f2d77a; }
+.note ul { margin: 4px 0 0 16px; padding: 0; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 4px; }
+.seg label { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 12px; cursor: pointer; }
+.seg input { accent-color: var(--accent); margin: 0; }
+.picklist { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--bg); }
+.picklist label { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; padding: 2px 0; word-break: break-word; }
+.picklist input { accent-color: var(--accent); margin-top: 2px; }
+.attlist { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 12px; }
+.attlist .ttl { font-weight: 600; margin-bottom: 4px; }
+.attlist .row { display: flex; gap: 6px; align-items: baseline; padding: 1px 0; word-break: break-word; }
+.attlist .ext { flex: none; min-width: 34px; text-align: center; font-size: 10px; font-weight: 700; border-radius: 3px; padding: 1px 3px; background: var(--surface-hover); }
+.attlist .ext.pdf { background: #c82613; color: #fff; }
+.attlist .ext.dwg { background: #2f6fb3; color: #fff; }
+.diag-row { margin-top: 12px; text-align: right; }
+.ghost-btn { background: transparent; border: 0; color: var(--muted); font-size: 11px; padding: 2px 4px; text-decoration: underline; }
+.ghost-btn:hover { background: transparent; color: var(--text); }

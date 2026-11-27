@@ -29,8 +29,8 @@ function parseSubject(subject) {
   let m;
   for (let k = 0; k < 3; k++) {
     if ((m = s.match(/^URGENT\b\s*(?:-\s*)?/i))) { p.urgent = true; s = stripReply(s.slice(m[0].length)); continue; }
-    if ((m = s.match(/^(Ke kontrole|Rozpracovan[ée])\s*-\s*/i))) {
-      p.status = /^ke/i.test(m[1]) ? "Ke kontrole" : "Rozpracované";
+    if ((m = s.match(/^(Ke kontrole|Rozpracovan[ée]|Kontrola VO)\s*-\s*/i))) {
+      p.status = /^ke/i.test(m[1]) ? "Ke kontrole" : /^kontrola/i.test(m[1]) ? "Kontrola VO" : "Rozpracované";
       s = stripReply(s.slice(m[0].length)); continue;
     }
     break;
@@ -94,3 +94,66 @@ function signatureKey(signatureHtml) {
 
 /* Pro kontrolu, jestli už text šablony v e-mailu je. */
 function plainFirstLine(tpl) { return tpl.lines[0].replace(/<[^>]+>/g, ""); }
+
+/* ---------- Úpravy předmětu (blok Šablony) ---------- */
+
+const PREFIX_TOKEN_RE = /^(re|odp|odpověď|fw|fwd|vs|aw|wg|sv|tr|rv|enc|přep|přeposlat|předat|antw)\s*(\[\d+\])?\s*[:：]/i;
+const LEAD_JUNK_RE = /^[\s\-–—:]+/;
+
+/* Rozloží začátek předmětu na prefixy (RE:, FW: …) a zbytek. */
+function splitPrefixes(subject) {
+  let s = String(subject || "").replace(LEAD_JUNK_RE, "");
+  const tokens = [];
+  let m;
+  while ((m = s.match(PREFIX_TOKEN_RE))) {
+    tokens.push(m[0].replace(/\s+/g, "").replace("：", ":"));
+    s = s.slice(m[0].length).replace(LEAD_JUNK_RE, "");
+  }
+  return { tokens, rest: s.trim() };
+}
+
+/* Nechá jen první prefix zleva. */
+function keepFirstPrefix(subject) {
+  const { tokens, rest } = splitPrefixes(subject);
+  return (tokens.length ? tokens[0] + " " : "") + rest;
+}
+
+/* Smaže všechny prefixy. */
+function removeAllPrefixes(subject) {
+  return splitPrefixes(subject).rest;
+}
+
+/* Smaže prefixy i URGENT, Ke kontrole, Rozpracované, Kontrola VO (na začátku, v libovolném pořadí). */
+function cleanSubject(subject) {
+  let s = String(subject || ""), prev;
+  do {
+    prev = s;
+    s = removeAllPrefixes(s);
+    s = s.replace(/^(URGENT|Ke kontrole|Rozpracovan[ée]|Kontrola VO)\b/i, "").replace(LEAD_JUNK_RE, "");
+  } while (s !== prev);
+  return s.trim();
+}
+
+/* ---------- Docházka (blok Šablony) ---------- */
+
+const MESICE = ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"];
+
+/* Počet pracovních dní z e-mailu nadřízeného („…bylo 22 prac. dnů“). */
+function workDaysFromText(text) {
+  const t = String(text || "");
+  const m = t.match(/bylo\s+(\d{1,2})\s*prac/i) || t.match(/(\d{1,2})\s*prac(?:ovních|ovnich|\.)?\s*dn/i);
+  return m ? m[1] : "";
+}
+
+function buildDochazkaHtml(kind, days, fontStyle, signatureHtml) {
+  const st = fontStyle ? ' style="' + fontStyle.replace(/"/g, "'") + '"' : "";
+  const row = (label, val) => "<b>- " + label + "</b>: " + val;
+  const rows = kind === "TEST"
+    ? [row("odpracováno [hodiny]", ""), row("dovolená [hodiny]", "0")]
+    : [row("odpracováno", days || ""), row("dovolená", "0"), row("nemoc", "0"), row("sickday", "0")];
+  const lines = ["Ahoj,", "", ...rows, "", "Měj se hezky,"];
+  if (signatureHtml) lines.push("");
+  let out = lines.map(l => "<div" + st + ">" + (l === "" ? "<br>" : l) + "</div>").join("");
+  if (signatureHtml) out += "<div" + st + ">" + signatureHtml + "</div>";
+  return out;
+}
