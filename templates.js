@@ -75,12 +75,21 @@ function detectFontStyle(html) {
   return [ff && "font-family:" + ff, fs && "font-size:" + fs].filter(Boolean).join(";");
 }
 
-/* HTML textu šablony. */
-function buildBodyHtml(tpl, path, fontStyle) {
+/* HTML textu šablony (+ podpis z Nastavení, pokud je vyplněný). */
+function buildBodyHtml(tpl, path, fontStyle, signatureHtml) {
   const st = fontStyle ? ' style="' + fontStyle.replace(/"/g, "'") + '"' : "";
   const pathHtml = "<i>" + escHtml(path || PATH_PLACEHOLDER) + "</i>";
-  const lines = ["Ahoj,", "", ...tpl.lines, "", pathHtml, "", "Měj se hezky,", ""];
-  return lines.map(l => "<div" + st + ">" + (l === "" ? "<br>" : l) + "</div>").join("");
+  const lines = ["Ahoj,", "", ...tpl.lines, "", pathHtml, "", "Měj se hezky,"];
+  if (signatureHtml) lines.push("");
+  let out = lines.map(l => "<div" + st + ">" + (l === "" ? "<br>" : l) + "</div>").join("");
+  if (signatureHtml) out += "<div" + st + ">" + signatureHtml + "</div>";
+  return out;
+}
+
+/* Řádek podpisu, podle kterého poznám, že podpis už v e-mailu je (první řádek s aspoň 4 písmeny). */
+function signatureKey(signatureHtml) {
+  const t = htmlToText(signatureHtml || "");
+  return (t.split(/\n/).map(x => x.trim()).find(x => /\p{L}{4,}/u.test(x)) || "").trim();
 }
 
 /* Pro kontrolu, jestli už text šablony v e-mailu je. */

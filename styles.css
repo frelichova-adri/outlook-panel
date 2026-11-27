@@ -63,3 +63,24 @@ button.active { border-color: var(--accent); }
 .pathbox .found { font-size: 12px; margin-top: 4px; min-height: 16px; color: var(--ok); }
 .pathbox .found.none { color: var(--muted); }
 .pathbtns { margin-top: 6px; }
+
+/* Uložit do složky */
+.gridSave { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 6px; }
+.gridSave button { justify-content: center; padding: 6px 4px; min-width: 0; }
+.chk { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.chk input { accent-color: var(--accent); margin: 0; }
+
+/* Nastavení */
+.flabel { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
+/* Podpis se zobrazuje jako v e-mailu: vždy světlé pozadí */
+.sig-editor { min-height: 70px; max-height: 220px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 4px;
+  background: #fff; color: #000; font: 11pt Aptos, Calibri, sans-serif; outline: none; }
+.sig-editor:focus { border-color: var(--accent); }
+.sig-editor:empty::before { content: attr(data-placeholder); color: #8a8a8a; font-size: 12px; }
+.sig-editor img { max-width: 100%; }
+.kontrola-row { display: flex; align-items: center; gap: 6px; }
+.kontrola-row .kw { font-weight: 700; color: var(--accent); }
+.kontrola-row input { flex: 1; }
+.state { font-size: 12px; color: var(--muted); align-self: center; }
+.state.ok { color: var(--ok); background: none; border: 0; padding: 0; margin: 0; }
+.state.bad { color: var(--accent); }

@@ -35,7 +35,6 @@
 
   <div id="pickArea" hidden>
     <div class="row"><input id="q" placeholder="Hledat (číslo zakázky, adresa…)" autocomplete="off"></div>
-    <label class="small chk"><input type="checkbox" id="podklady" checked> Uložit do podsložky <b>PODKLADY</b></label>
     <div id="list"></div>
   </div>
 
@@ -51,7 +50,10 @@
     const show = (id, on) => { $(id).hidden = !on; };
     let root = null, dir = null, folders = [];
     const buf = {}, files = [];
-    const hint = new URLSearchParams(location.search).get("q") || "";
+    const params = new URLSearchParams(location.search);
+    const hint = params.get("q") || "";
+    const autoPath = params.get("path") || "";
+    const usePodklady = params.get("podklady") !== "0";
 
     /* ---- IndexedDB: zapamatovaná hlavní složka ---- */
     function idb() {
@@ -66,13 +68,43 @@
 
     function send(o) { Office.context.ui.messageParent(JSON.stringify(o)); }
 
+    /* Najde složku podle cesty z panelu: v cestě hledá název hlavní složky a dál jde po podsložkách. */
+    async function resolvePath(path) {
+      if (!root) return null;
+      const segs = String(path).split(/[\\/]+/).filter(Boolean);
+      let idx = -1;
+      segs.forEach((s, i) => { if (s.toLowerCase() === root.name.toLowerCase()) idx = i; });
+      if (idx < 0 || idx === segs.length - 1) return null;
+      let h = root;
+      try { for (const s of segs.slice(idx + 1)) h = await h.getDirectoryHandle(s); }
+      catch (e) { return null; }
+      return h;
+    }
+
+    function manual(reason) {
+      $("rootInfo").textContent = reason;
+      send({ type: "manual", message: reason });
+      if (root) listFolders().catch(() => show("needPerm", true));
+      else show("needRoot", true);
+    }
+
+    async function tryAuto() {
+      const h = await resolvePath(autoPath);
+      if (h) return choose(h, usePodklady && h.name.toUpperCase() !== "PODKLADY");
+      manual(root ? "Cesta nevede do hlavní složky „" + root.name + "“, nebo složka neexistuje." : "Hlavní složka zatím není nastavená.");
+    }
+
     async function init() {
       $("q").value = hint;
       try { root = await kvGet("root"); } catch (e) { root = null; }
-      if (!root) { $("rootInfo").textContent = "Hlavní složka zatím není nastavená."; show("needRoot", true); return; }
+      if (!root) {
+        if (autoPath) send({ type: "manual", message: "Hlavní složka zatím není nastavená." });
+        $("rootInfo").textContent = "Hlavní složka zatím není nastavená."; show("needRoot", true); return;
+      }
       $("rootInfo").textContent = "Hlavní složka: " + root.name;
       const p = await root.queryPermission({ mode: "readwrite" });
-      if (p === "granted") await listFolders(); else show("needPerm", true);
+      if (p !== "granted") { show("needPerm", true); return; }
+      if (autoPath) await tryAuto(); else await listFolders();
     }
 
     async function listFolders() {
@@ -93,7 +125,7 @@
       for (const f of hits) {
         const b = document.createElement("button");
         b.textContent = "📁 " + f.name;
-        b.onclick = () => choose(f, $("podklady").checked);
+        b.onclick = () => choose(f, usePodklady);
         list.appendChild(b);
       }
     }
@@ -115,20 +147,20 @@
         root = await window.showDirectoryPicker({ id: "koren", mode: "readwrite" });
         await kvSet("root", root);
         $("rootInfo").textContent = "Hlavní složka: " + root.name;
-        await listFolders();
+        const h = autoPath ? await resolvePath(autoPath) : null;
+        if (h) await choose(h, usePodklady && h.name.toUpperCase() !== "PODKLADY"); else await listFolders();
       } catch (e) { if (e.name !== "AbortError") log(e.name + ": " + e.message); }
     }
 
     Office.onReady(() => {
       $("q").oninput = render;
-      kvGet("podklady").then(v => { if (v === false) $("podklady").checked = false; }).catch(() => {});
-      $("podklady").onchange = () => kvSet("podklady", $("podklady").checked);
       $("q").onkeydown = e => { if (e.key === "Enter") { const first = $("list").querySelector("button"); if (first) first.click(); } };
       $("btnSetRoot").onclick = pickRoot;
       $("btnChangeRoot").onclick = pickRoot;
       $("btnPerm").onclick = async () => {
         const p = await root.requestPermission({ mode: "readwrite" });
-        if (p === "granted") await listFolders(); else log("Přístup nebyl povolen.");
+        if (p !== "granted") { log("Přístup nebyl povolen."); return; }
+        if (autoPath) await tryAuto(); else await listFolders();
       };
       $("btnOther").onclick = async () => {
         try { await choose(await window.showDirectoryPicker({ id: "zakazky", mode: "readwrite" }), false); }

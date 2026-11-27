@@ -10,22 +10,39 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <p class="muted ver-line">verze 0.5</p>
+  <p class="muted ver-line">verze 0.6</p>
   <div id="fromWarn"></div>
 
+  <!-- ===== Uložit do složky ===== -->
   <details class="block" data-key="ulozeni" open>
     <summary>Uložit do složky</summary>
-    <div class="btns">
-      <button id="btnSave" class="primary">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg>
-        Uložit e-mail a přílohy
+    <div class="gridSave">
+      <button class="save-btn" data-save="all" title="Uložit e-mail i všechny přílohy">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg>E-mail a přílohy
       </button>
+      <button class="save-btn" data-save="email" title="Uložit jen e-mail (.eml)">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>E-mail
+      </button>
+      <button class="save-btn" data-save="att" title="Uložit jen přílohy">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>Přílohy
+      </button>
+    </div>
+    <label class="chk"><input type="checkbox" id="podkladyChk" checked> Uložit do podsložky PODKLADY</label>
+    <div id="savePathBox" class="pathbox" hidden>
+      <label for="savePathInput">Cesta do složky zakázky <span class="muted">(Enter = uložit, Esc = zrušit)</span></label>
+      <input id="savePathInput" type="text" autocomplete="off" spellcheck="false" placeholder="L:\Data-…\! Rozpracované\2026-…">
+      <div id="savePathFound" class="found"></div>
+      <div class="btns pathbtns">
+        <button id="savePathOk" class="primary">Uložit</button>
+        <button id="savePathPick">Vybrat ve složkách…</button>
+      </div>
     </div>
   </details>
 
+  <!-- ===== Odevzdání zakázky ===== -->
   <details class="block" data-key="odevzdani" open>
     <summary>Odevzdání zakázky</summary>
-    <p id="odevzdaniHint" class="hint" hidden>Funguje v rozepsaném e-mailu (odpověď, přeposlání, nový).</p>
+    <div id="attWarn" class="warn" hidden>⚠ Připoj přílohy! ⚠</div>
     <div class="grid3">
       <button class="icon-btn compose-only" id="btnUrgent" title="URGENT – přidá „URGENT “ na začátek předmětu" aria-label="URGENT">
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.4 2.2-1.6 3.6-3 4.2C12.6 8 11.5 4.6 9 2c0 4-5 7-5 13 0 4.2 3.6 7 8 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3 0-1.8 1.4-3 2-4.5.6 1.2 1.6 1.8 2.5 2.3.9.6 1.5 1.3 1.5 2.2 0 1.7-1.3 3-3 3z"/></svg>
@@ -55,6 +72,7 @@
     </div>
   </details>
 
+  <!-- ===== Testovací funkce ===== -->
   <details class="block" data-key="test">
     <summary>Testovací funkce</summary>
     <div class="btns">
@@ -64,8 +82,22 @@
     </div>
   </details>
 
+  <!-- ===== Nastavení ===== -->
+  <details class="block" data-key="nastaveni">
+    <summary>Nastavení</summary>
+    <label class="flabel">Podpis</label>
+    <div id="sigEditor" class="sig-editor" contenteditable="true" data-placeholder="Vlož podpis i s formátováním (Ctrl+V)"></div>
+    <label class="flabel" for="kontrolorInput">Jméno kontrolora</label>
+    <div class="kontrola-row"><span class="kw">KONTROLA</span><input id="kontrolorInput" type="text" autocomplete="off" placeholder="ADRI"></div>
+    <div class="btns pathbtns">
+      <button id="btnSaveSettings" class="primary">Uložit nastavení</button>
+      <span id="settingsState" class="state"></span>
+    </div>
+  </details>
+
   <pre id="log"></pre>
   <script src="templates.js"></script>
+  <script src="settings.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>
