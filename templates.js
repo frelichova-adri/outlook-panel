@@ -129,7 +129,7 @@ function cleanSubject(subject) {
   do {
     prev = s;
     s = removeAllPrefixes(s);
-    s = s.replace(/^(URGENT|Ke kontrole|Rozpracovan[ée]|Kontrola VO)\b/i, "").replace(LEAD_JUNK_RE, "");
+    s = s.replace(/^(URGENT|Ke kontrole|Rozpracovan[ée]|Kontrola VO)(?=[\s\-–—:|]|$)/i, "").replace(LEAD_JUNK_RE, "");
   } while (s !== prev);
   return s.trim();
 }
