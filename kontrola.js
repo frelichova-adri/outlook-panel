@@ -272,7 +272,13 @@ function analyzeKontrola(kind, html, subject, opts) {
       const r = doc.createRange(); r.setStartBefore(quoteStart); r.setEnd(doc.body, doc.body.childNodes.length);
       qBox.appendChild(r.cloneContents());
       body += lineHtml(F, null) + qBox.innerHTML;
-      res.to = findTvR(sendersInText(htmlToText(qBox.innerHTML)), [TA_PRAHA, me, student.email]);
+      const qText = htmlToText(qBox.innerHTML);
+      res.to = findTvR(sendersInText(qText), [TA_PRAHA, me, student.email]);
+      /* původní předmět = předmět e-mailu technika v citaci */
+      if (res.to) {
+        const h = headersInText(qText).find(x => localPart(x.from.email) === localPart(res.to.email));
+        if (h && h.subject) res.origSubject = cleanSubject(h.subject);
+      }
     } else res.problems.push("pod e-mailem studenta není citované zadání");
   } else {
     if (opts.zadani) {
@@ -286,19 +292,46 @@ function analyzeKontrola(kind, html, subject, opts) {
   /* Předmět */
   const urgent = /\bURGENT\b/i.test(String(subject).split(/\d{4}-\d{6}/)[0]);
   const idx = String(subject).search(/\d{4}-\d{6}-/);
-  if (idx >= 0) {
+  if (kind === "TZ") {
+    /* Vzor: [URGENT ]číslo - typ | původní předmět */
+    const p = parseSubject(cleanSubject(subject));
+    if (p.code && p.typ && !/x{6}/i.test(p.code)) {
+      res.subject = (urgent ? "URGENT " : "") + p.code + " - " + p.typ + " | " + p.rest;
+    } else {
+      const allText = lines.map(l => l.text).join("\n");
+      const code = (String(subject).match(/\d{4}-\d{6}-[^\s,|]+/) || [])[0] || codeFromPath(allText);
+      const tpl = Object.values(TEMPLATES).find(t => allText.includes(plainFirstLine(t)));
+      const orig = res.origSubject || origFromStudentSubject(subject);
+      if (code && tpl && orig) res.subject = (urgent ? "URGENT " : "") + code + " - " + tpl.typ + " | " + orig;
+      else res.problems.push("předmět neodpovídá vzoru a nejde doplnit (" +
+        (!code ? "chybí číslo zakázky" : !tpl ? "nepoznám typ zakázky" : "nenašla jsem původní předmět") + ") – uprav ho ručně");
+    }
+  } else if (idx >= 0) {
     res.subject = (urgent ? "URGENT " : "") + String(subject).slice(idx).trim();
-  } else if (kind === "TZ") {
-    const allText = lines.map(l => l.text).join("\n");
-    const code = codeFromPath(allText);
-    const tpl = Object.values(TEMPLATES).find(t => allText.includes(plainFirstLine(t)));
-    if (code && tpl) res.subject = (urgent ? "URGENT " : "") + code + " - " + tpl.typ + " | " + cleanSubject(subject);
-    else res.problems.push("předmět neodpovídá vzoru a nejde doplnit (" + (!code ? "chybí číslo zakázky" : "nepoznám typ zakázky") + ") – uprav ho ručně");
   } else {
     res.problems.push("v předmětu není číslo zakázky – uprav ho ručně");
   }
   res.student = student;
   return res;
+}
+
+/* Hlavičky v textu: [{ from, subject }] v pořadí. */
+function headersInText(text) {
+  const out = [];
+  const re = /(?:^|\n)\s*(?:Od|From)\s*:\s*([^\n]+)[\s\S]{0,600}?\n\s*(?:Předmět|Subject)\s*:\s*([^\n]*)/gi;
+  let m;
+  while ((m = re.exec(String(text || "")))) out.push({ from: parseAddress(m[1].replace(/\s*(Odesláno|Sent)\s*:.*$/i, "")), subject: m[2].trim() });
+  return out;
+}
+
+/* Původní předmět ze špatně napsaného předmětu studenta: text za posledním RE:/FW:, jinak vyčištěný předmět bez čísla zakázky. */
+function origFromStudentSubject(subject) {
+  const s = String(subject || "");
+  const re = /(?:^|[\s,;|–-])(?:re|odp|fw|fwd|vs|aw|wg)\s*:\s*/gi;
+  let last = -1, m;
+  while ((m = re.exec(s))) last = m.index + m[0].length;
+  if (last > 0) return cleanSubject(s.slice(last));
+  return cleanSubject(s).replace(/^\d{4}-\d{6}-\S+\s*/, "").replace(/^[\s\-–|,]+/, "").trim();
 }
 
 /* Zadání z přílohy .eml: HTML od první hlavičky technika + seznam odesílatelů. */
