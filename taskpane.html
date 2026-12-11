@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier DEK | Zakázky</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="common.js?v=0.7.2"></script>
+  <script>applyThemeEarly();</script>
+  <link rel="stylesheet" href="styles.css?v=0.7.2">
+</head>
+<body>
+  <p class="muted ver-line">verze 0.7.2</p>
+  <div id="fromWarn"></div>
+
+  <!-- ===== Uložit do složky ===== -->
+  <details class="block" data-key="ulozeni" open>
+    <summary>Uložit do složky</summary>
+    <div class="gridSave">
+      <button class="save-btn" data-save="all" title="Uložit e-mail i všechny přílohy">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg>E-mail a přílohy
+      </button>
+      <button class="save-btn" data-save="email" title="Uložit jen e-mail (.eml)">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>E-mail
+      </button>
+      <button class="save-btn" data-save="att" title="Uložit jen přílohy">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>Přílohy
+      </button>
+    </div>
+    <label class="chk"><input type="checkbox" id="podkladyChk" checked> Uložit do podsložky PODKLADY</label>
+    <div id="savePathBox" class="pathbox" hidden>
+      <label for="savePathInput">Cesta do složky zakázky <span class="muted">(Enter = uložit, Esc = zrušit)</span></label>
+      <input id="savePathInput" type="text" autocomplete="off" spellcheck="false" placeholder="L:\Data-…\! Rozpracované\2026-…">
+      <div id="savePathFound" class="found"></div>
+      <div class="btns pathbtns">
+        <button id="savePathOk" class="primary">Uložit</button>
+        <button id="savePathPick">Vybrat ve složkách…</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- ===== Odevzdání zakázky ===== -->
+  <details class="block" data-key="odevzdani" open>
+    <summary>Odevzdání zakázky</summary>
+    <div id="attWarn" class="warn" hidden>⚠ Připoj přílohy! ⚠</div>
+    <div class="grid4">
+      <button class="icon-btn compose-only" id="btnUrgent" title="URGENT – přidá „URGENT “ na začátek předmětu" aria-label="URGENT">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.3-6.2-4-8-.4 2.2-1.6 3.6-3 4.2C12.6 8 11.5 4.6 9 2c0 4-5 7-5 13 0 4.2 3.6 7 8 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3 0-1.8 1.4-3 2-4.5.6 1.2 1.6 1.8 2.5 2.3.9.6 1.5 1.3 1.5 2.2 0 1.7-1.3 3-3 3z"/></svg>
+      </button>
+      <button class="icon-btn compose-only" id="btnKeKontrole" title="Ke kontrole – přidá „Ke kontrole - “ do předmětu" aria-label="Ke kontrole">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M9 13.5l2 2 4-4.5"/></svg>
+      </button>
+      <button class="icon-btn compose-only" id="btnRozpracovane" title="Rozpracované – přidá „Rozpracované - “ do předmětu" aria-label="Rozpracované">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/><path d="M13.5 6.5l4 4"/></svg>
+      </button>
+      <button class="icon-btn compose-only" id="btnKontrolaVO" title="Kontrola VO – přidá „Kontrola VO - “ do předmětu (kontrola vedoucím)" aria-label="Kontrola VO">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2"/><path d="M14.5 18l2.5 2.5 5-5"/></svg>
+      </button>
+    </div>
+    <div class="grid5">
+      <button class="compose-only tpl" data-tpl="SK" title="Spádové klíny">SK</button>
+      <button class="compose-only tpl" data-tpl="RADON" title="Radon">RADON</button>
+      <button class="compose-only tpl" data-tpl="FIX" title="Fixace">FIX</button>
+      <button class="compose-only tpl" data-tpl="TOPDEK" title="TOPDEK">TOPDEK</button>
+      <button class="compose-only tpl" data-tpl="POZAR" title="Požární ujištění">POŽÁR</button>
+    </div>
+    <div id="pathBox" class="pathbox" hidden>
+      <label for="pathInput">Cesta do složky zakázky <span class="muted">(Enter = vložit, Esc = bez cesty)</span></label>
+      <input id="pathInput" type="text" autocomplete="off" spellcheck="false" placeholder="L:\Data-…\! Rozpracované\2026-…">
+      <div id="pathFound" class="found"></div>
+      <div class="btns pathbtns">
+        <button id="pathOk" class="primary">Vložit</button>
+        <button id="pathSkip">Bez cesty</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- ===== Kontrola zakázky ===== -->
+  <details class="block" data-key="kontrola" open>
+    <summary>Kontrola zakázky</summary>
+    <div class="grid2">
+      <button class="compose-only kw-btn kw-green" id="btnKontrola" title="Vloží KONTROLA (jméno z Nastavení) na místo kurzoru">KONTROLA</button>
+      <button class="compose-only kw-btn kw-red" id="btnBezKontroly" title="Vloží BEZ KONTROLY na místo kurzoru">BEZ KONTROLY</button>
+    </div>
+    <div class="grid2">
+      <button class="compose-only" id="btnKontrolaSK" title="Zpracuje přeposlaný e-mail studenta se spádovými klíny">Kontrola SK</button>
+      <button class="compose-only" id="btnKontrolaTZ" title="Zpracuje přeposlaný e-mail studenta s technickou zakázkou">Kontrola TZ</button>
+    </div>
+    <div id="kontrolaNotes" class="note" hidden></div>
+    <div id="attChooser" class="pathbox" hidden>
+      <label>Odebrat přílohy studenta <span class="muted">(Enter = potvrdit)</span></label>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="attMode" value="all" checked> Všechny</label>
+        <label><input type="radio" name="attMode" value="pick"> Vybrat</label>
+        <label><input type="radio" name="attMode" value="none"> Žádné</label>
+      </div>
+      <div id="attPickList" class="picklist" hidden></div>
+      <div class="btns pathbtns"><button id="attChooserOk" class="primary">Potvrdit</button></div>
+    </div>
+    <div id="attList" class="attlist" hidden></div>
+  </details>
+
+  <!-- ===== Šablony ===== -->
+  <details class="block" data-key="sablony" open>
+    <summary>Šablony</summary>
+    <div class="grid3">
+      <button class="compose-only" id="btnPrefix1" title="Nechá jen první prefix (RE:, FW: …) a smaže ostatní">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="M11.5 14.5h6"/></svg>1 prefix</button>
+      <button class="compose-only" id="btnPrefix0" title="Smaže všechny prefixy (RE:, FW: …)">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M20 20H9l-5-5a2 2 0 0 1 0-2.8L13.2 3a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L11 19"/><path d="M8.5 9.5l6 6"/></svg>Bez prefixů</button>
+      <button class="compose-only" id="btnClean" title="Smaže prefixy i URGENT, Ke kontrole, Rozpracované, Kontrola VO">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M19 3l-7.5 7.5"/><path d="M9.5 9.5l5 5-2.5 6.5c-3-1-6.5-3.5-8.5-7l6-4.5z"/><path d="M7.5 15.5l2-2"/></svg>Vyčistit</button>
+    </div>
+    <div class="grid2">
+      <button class="compose-only" id="btnDochTA" title="Docházka pro TA/TvR (počet dní z e-mailu nadřízeného)">Docházka TA/TvR</button>
+      <button class="compose-only" id="btnDochTEST" title="Docházka pro studenty (hodiny)">Docházka TEST</button>
+    </div>
+  </details>
+
+  <!-- ===== Nastavení ===== -->
+  <details class="block" data-key="nastaveni">
+    <summary>Nastavení</summary>
+    <label class="flabel">Podpis</label>
+    <div id="sigEditor" class="sig-editor" contenteditable="true" data-placeholder="Vlož podpis i s formátováním (Ctrl+V)"></div>
+    <label class="flabel" for="kontrolorInput">Jméno kontrolora</label>
+    <div class="kontrola-row"><span class="kw">KONTROLA</span><input id="kontrolorInput" type="text" autocomplete="off" placeholder="ADRI"></div>
+    <div class="btns pathbtns">
+      <button id="btnSaveSettings" class="primary">Uložit nastavení</button>
+      <span id="settingsState" class="state"></span>
+    </div>
+    <div class="diag-row"><button id="btnDiag" class="ghost-btn">Diagnostika</button></div>
+  </details>
+
+  <pre id="log"></pre>
+  <script src="templates.js?v=0.7.2"></script>
+  <script src="settings.js?v=0.7.2"></script>
+  <script src="kontrola.js?v=0.7.2"></script>
+  <script src="taskpane.js?v=0.7.2"></script>
+</body>
+</html>

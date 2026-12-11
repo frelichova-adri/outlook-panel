@@ -1,0 +1,116 @@
+/* Atelier DEK | Zakázky – vzhled (světlý / tmavý podle Outlooku) */
+:root {
+  --accent: #c82613; --accent-hover: #a91f0f; --on-accent: #fff;
+  --text: #1f1f1f; --muted: #616161; --bg: #ffffff; --surface: #f5f5f5; --surface-hover: #ebebeb;
+  --line: #d6d6d6; --warn-bg: #fde7e4; --ok: #2e7d32; --ok-bg: #e8f5e9;
+}
+:root[data-theme="dark"] {
+  --accent: #e0442f; --accent-hover: #f0604c; --on-accent: #fff;
+  --text: #f0f0f0; --muted: #a8a8a8; --bg: #1f1f1f; --surface: #2b2b2b; --surface-hover: #363636;
+  --line: #3d3d3d; --warn-bg: #3b1f1b; --ok: #7bc67e; --ok-bg: #1d2e1e;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); }
+body { margin: 0; padding: 10px 12px; font: 13px/1.4 "Segoe UI", Aptos, sans-serif; }
+
+header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+header h1 .sep { color: var(--accent); margin: 0 4px; }
+.ver { font-size: 10px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+.muted { color: var(--muted); margin: 2px 0 8px; font-size: 12px; }
+.ver-line { font-size: 11px; margin: 0 0 4px; }
+.err { color: var(--accent); }
+
+/* Bloky – rozbalovací */
+details.block { border-top: 1px solid var(--line); padding: 4px 0 8px; }
+details.block > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; padding: 6px 0; font-weight: 600; font-size: 13px; }
+details.block > summary::-webkit-details-marker { display: none; }
+details.block > summary::before { content: "›"; display: inline-block; width: 12px; text-align: center; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .15s; }
+details.block[open] > summary::before { transform: rotate(90deg); }
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+
+/* Tlačítka – menší, vedle sebe */
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+button:hover { background: var(--surface-hover); }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.primary:hover { background: var(--accent-hover); }
+button:disabled { opacity: .5; cursor: default; }
+button.full { display: flex; width: 100%; }
+
+.warn { background: var(--warn-bg); border: 1px solid var(--accent); color: var(--accent); padding: 6px 8px; border-radius: 4px; font-weight: 600; margin: 6px 0; text-align: center; }
+.ok { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
+
+input[type="text"], input:not([type]) { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
+
+pre#log { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.4 Consolas, monospace; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; margin: 8px 0 0; }
+pre#log:empty { display: none; }
+
+/* Ikony (obrys, barva textu tlačítka) */
+.ico { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn .ico { width: 17px; height: 17px; }
+
+/* Mřížky tlačítek */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
+.grid3 button, .grid5 button { justify-content: center; padding: 6px 2px; min-width: 0; }
+.grid5 button { font-weight: 600; font-size: 12px; letter-spacing: .02em; }
+button.active { border-color: var(--accent); }
+
+/* Pole pro cestu */
+.pathbox { margin-top: 8px; padding: 8px; border: 1px solid var(--accent); border-radius: 4px; background: var(--surface); }
+.pathbox label { display: block; font-size: 12px; margin-bottom: 4px; }
+.pathbox .muted { margin: 0; font-size: 11px; }
+.pathbox .found { font-size: 12px; margin-top: 4px; min-height: 16px; color: var(--ok); }
+.pathbox .found.none { color: var(--muted); }
+.pathbtns { margin-top: 6px; }
+
+/* Uložit do složky */
+.gridSave { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 6px; }
+.gridSave button { justify-content: center; padding: 6px 4px; min-width: 0; }
+.chk { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+.chk input { accent-color: var(--accent); margin: 0; }
+
+/* Nastavení */
+.flabel { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
+/* Podpis se zobrazuje jako v e-mailu: vždy světlé pozadí */
+.sig-editor { min-height: 70px; max-height: 220px; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 4px;
+  background: #fff; color: #000; font: 11pt Aptos, Calibri, sans-serif; outline: none; }
+.sig-editor:focus { border-color: var(--accent); }
+.sig-editor:empty::before { content: attr(data-placeholder); color: #8a8a8a; font-size: 12px; }
+.sig-editor img { max-width: 100%; }
+.kontrola-row { display: flex; align-items: center; gap: 6px; }
+.kontrola-row .kw { font-weight: 700; color: var(--accent); }
+.kontrola-row input { flex: 1; }
+.state { font-size: 12px; color: var(--muted); align-self: center; }
+.state.ok { color: var(--ok); background: none; border: 0; padding: 0; margin: 0; }
+.state.bad { color: var(--accent); }
+
+/* v0.7 */
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid4 button { justify-content: center; padding: 6px 2px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.grid2:first-of-type { margin-top: 0; }
+.grid2 button { justify-content: center; min-width: 0; }
+.kw-btn { font-weight: 700; }
+.kw-green { color: #0C882A; }
+.kw-red { color: #c82613; }
+:root[data-theme="dark"] .kw-green { color: #5cc274; }
+:root[data-theme="dark"] .kw-red { color: #f0705e; }
+.note { background: #fff6d6; border: 1px solid #d9a400; color: #5c4500; padding: 6px 8px; border-radius: 4px; margin: 8px 0 0; font-size: 12px; }
+:root[data-theme="dark"] .note { background: #3a3110; border-color: #b38a00; color: #f2d77a; }
+.note ul { margin: 4px 0 0 16px; padding: 0; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 4px; }
+.seg label { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 12px; cursor: pointer; }
+.seg input { accent-color: var(--accent); margin: 0; }
+.picklist { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--bg); }
+.picklist label { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; padding: 2px 0; word-break: break-word; }
+.picklist input { accent-color: var(--accent); margin-top: 2px; }
+.attlist { margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 12px; }
+.attlist .ttl { font-weight: 600; margin-bottom: 4px; }
+.attlist .row { display: flex; gap: 6px; align-items: baseline; padding: 1px 0; word-break: break-word; }
+.attlist .ext { flex: none; min-width: 34px; text-align: center; font-size: 10px; font-weight: 700; border-radius: 3px; padding: 1px 3px; background: var(--surface-hover); }
+.attlist .ext.pdf { background: #c82613; color: #fff; }
+.attlist .ext.dwg { background: #2f6fb3; color: #fff; }
+.diag-row { margin-top: 12px; text-align: right; }
+.ghost-btn { background: transparent; border: 0; color: var(--muted); font-size: 11px; padding: 2px 4px; text-decoration: underline; }
+.ghost-btn:hover { background: transparent; color: var(--text); }
